@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Dashboard - Discord Gaming Clip Bot</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: #fff; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding: 20px; background: #2d2d2d; border-radius: 10px; }
+        .header h1 { color: #00ff88; font-size: 2rem; }
+        .user-info { color: #888; }
+        .logout-btn { background: #ff4757; color: #fff; padding: 8px 16px; border: none; border-radius: 5px; text-decoration: none; }
+        
+        .upload-section { background: #2d2d2d; border-radius: 10px; padding: 30px; margin-bottom: 30px; border: 1px solid #444; }
+        .upload-area { border: 2px dashed #444; border-radius: 10px; padding: 40px; text-align: center; margin-bottom: 20px; transition: all 0.3s; }
+        .upload-area:hover { border-color: #00ff88; background: rgba(0, 255, 136, 0.05); }
+        .upload-area.dragover { border-color: #00ff88; background: rgba(0, 255, 136, 0.1); }
+        
+        .upload-icon { font-size: 3rem; color: #00ff88; margin-bottom: 15px; }
+        .upload-input { display: none; }
+        .upload-label { cursor: pointer; color: #00ff88; font-weight: bold; }
+        .upload-info { color: #888; font-size: 0.9rem; margin-top: 10px; }
+        
+        .btn { padding: 12px 24px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; margin: 10px 5px; transition: all 0.3s; }
+        .btn-primary { background: #00ff88; color: #000; font-weight: bold; }
+        .btn-secondary { background: #444; color: #fff; }
+        .btn:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        .uploads-section { background: #2d2d2d; border-radius: 10px; padding: 30px; border: 1px solid #444; }
+        .uploads-grid { display: grid; gap: 20px; }
+        .upload-item { background: #1a1a1a; border-radius: 8px; padding: 20px; border: 1px solid #333; }
+        .upload-header { display: flex; justify-content: between; align-items: center; margin-bottom: 15px; }
+        .upload-filename { color: #00ff88; font-weight: bold; font-size: 1.1rem; }
+        .upload-status { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .status-pending { background: #2d2d1b; color: #ffa502; }
+        .status-processing { background: #1b2d2d; color: #00a8ff; }
+        .status-completed { background: #1b2d1b; color: #00ff88; }
+        .status-failed { background: #2d1b1b; color: #ff4757; }
+        
+        .upload-details { color: #888; font-size: 0.9rem; line-height: 1.5; }
+        .upload-actions { margin-top: 15px; display: flex; gap: 10px; align-items: center; }
+        .download-btn { background: #00ff88; color: #000; padding: 8px 16px; border: none; border-radius: 5px; text-decoration: none; font-weight: bold; }
+        .download-btn:hover { opacity: 0.9; }
+        .download-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .flash-messages { margin-bottom: 20px; }
+        .flash-message { padding: 10px; border-radius: 5px; margin-bottom: 10px; }
+        .flash-success { background: #1b2d1b; border: 1px solid #00ff88; color: #00ff88; }
+        .flash-error { background: #2d1b1b; border: 1px solid #ff4757; color: #ff4757; }
+        .flash-info { background: #1b1b2d; border: 1px solid #3742fa; color: #3742fa; }
+        
+        .empty-state { text-align: center; padding: 40px; color: #888; }
+        .empty-state .icon { font-size: 4rem; margin-bottom: 20px; }
+        
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 10px; }
+            .upload-area { padding: 20px; }
+            .upload-actions { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🎮 Member Portal</h1>
+                <p>Upload gaming videos and download clips</p>
+            </div>
+            <div class="user-info">
+                <span>Welcome, {{ current_user.username }}</span>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Video Upload Section -->
+        <div class="upload-section">
+            <h2 style="color: #00ff88; margin-bottom: 20px;">📤 Upload Gaming Video</h2>
+            <form action="{{ url_for('upload_video') }}" method="POST" enctype="multipart/form-data" id="upload-form">
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">🎥</div>
+                    <p><label for="video-input" class="upload-label">Choose video file or drag & drop here</label></p>
+                    <div class="upload-info">
+                        Supported: MP4, AVI, MOV, MKV, WebM<br>
+                        Maximum size: 1GB | Processing time: 1-5 minutes depending on video length
+                    </div>
+                </div>
+                <input type="file" id="video-input" name="video" accept="video/*" style="margin: 10px 0; display: block;" required>
+                <button type="submit" class="btn btn-primary" id="upload-btn">🚀 Upload & Process Video</button>
+            </form>
+        </div>
+
+        <!-- My Uploads Section -->
+        <div class="uploads-section">
+            <h2 style="color: #00ff88; margin-bottom: 20px;">📋 My Video Uploads</h2>
+            
+            {% if uploads %}
+                <div class="uploads-grid">
+                    {% for upload in uploads %}
+                        <div class="upload-item">
+                            <div class="upload-header">
+                                <div class="upload-filename">{{ upload.original_filename }}</div>
+                                <div class="upload-status status-{{ upload.processing_status }}">
+                                    {% if upload.processing_status == 'pending' %}⏳ Pending
+                                    {% elif upload.processing_status == 'processing' %}⚡ Processing
+                                    {% elif upload.processing_status == 'completed' %}✅ Completed
+                                    {% elif upload.processing_status == 'failed' %}❌ Failed
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="upload-details">
+                                <p><strong>Uploaded:</strong> {{ upload.upload_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                                <p><strong>File Size:</strong> {{ "%.1f"|format(upload.file_size / 1024 / 1024) }} MB</p>
+                                {% if upload.processing_status == 'completed' %}
+                                    <p><strong>Clips Found:</strong> {{ upload.clips_count }}</p>
+                                {% endif %}
+                                {% if upload.processing_log %}
+                                    <p><strong>Details:</strong> {{ upload.processing_log }}</p>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="upload-actions">
+                                {% if upload.processing_status == 'completed' and upload.clips_count > 0 %}
+                                    <a href="{{ url_for('download_clips', upload_id=upload.id) }}" class="download-btn">
+                                        📦 Download Clips ({{ upload.clips_count }} files)
+                                    </a>
+                                {% elif upload.processing_status == 'processing' %}
+                                    <span style="color: #00a8ff;">🔄 Processing video...</span>
+                                {% elif upload.processing_status == 'failed' %}
+                                    <span style="color: #ff4757;">❌ Processing failed</span>
+                                {% else %}
+                                    <span style="color: #ffa502;">⏳ Waiting in queue...</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="icon">📂</div>
+                    <h3>No uploads yet</h3>
+                    <p>Upload your first gaming video to get started with automatic kill detection and clipping!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('upload-area');
+        const videoInput = document.getElementById('video-input');
+        const uploadForm = document.getElementById('upload-form');
+        const uploadBtn = document.getElementById('upload-btn');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                videoInput.files = files;
+                updateUploadArea();
+            }
+        });
+
+        videoInput.addEventListener('change', updateUploadArea);
+
+        function updateUploadArea() {
+            const file = videoInput.files[0];
+            if (file) {
+                // Just update the upload area display
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <p><strong>Selected:</strong> ${file.name}</p>
+                    <div class="upload-info">
+                        Size: ${(file.size / 1024 / 1024).toFixed(1)} MB<br>
+                        Ready to upload and process
+                    </div>
+                `;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        uploadForm.addEventListener('submit', (e) => {
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = '⏳ Uploading...';
+        });
+
+        // Auto-refresh page every 10 seconds to update processing status
+        setInterval(() => {
+            // Only refresh if there are processing videos
+            const processingItems = document.querySelectorAll('.status-processing, .status-pending');
+            if (processingItems.length > 0) {
+                location.reload();
+            }
+        }, 10000);
+    </script>
+</body>
+</html>

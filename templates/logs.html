@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Logs - Discord Gaming Clip Bot</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: #fff; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: #00ff88; font-size: 2rem; margin-bottom: 10px; }
+        
+        .nav-back { margin-bottom: 20px; }
+        .nav-back a { color: #00ff88; text-decoration: none; padding: 8px 16px; border-radius: 5px; transition: background 0.3s; }
+        .nav-back a:hover { background: #333; }
+        
+        .logs-container { background: #000; border-radius: 10px; padding: 20px; border: 1px solid #444; }
+        .log-controls { margin-bottom: 15px; text-align: right; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9rem; margin-left: 10px; }
+        .btn-refresh { background: #00ff88; color: #000; }
+        .btn-clear { background: #ff4757; color: #fff; }
+        
+        .log-content { background: #111; border-radius: 5px; padding: 15px; font-family: 'Courier New', monospace; font-size: 0.9rem; max-height: 70vh; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; }
+        .log-line { margin-bottom: 2px; }
+        .log-info { color: #00ff88; }
+        .log-warning { color: #ffa502; }
+        .log-error { color: #ff4757; }
+        .log-debug { color: #888; }
+        
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            .log-content { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-back">
+            <a href="/">← Back to Dashboard</a>
+        </div>
+        
+        <div class="header">
+            <h1>📋 Bot Logs</h1>
+        </div>
+
+        <div class="logs-container">
+            <div class="log-controls">
+                <button class="btn btn-refresh" onclick="refreshLogs()">Refresh</button>
+                <button class="btn btn-clear" onclick="clearLogs()">Clear Display</button>
+            </div>
+            
+            <div class="log-content" id="log-content">
+                {% for log in logs %}
+                <div class="log-line {% if 'ERROR' in log %}log-error{% elif 'WARNING' in log %}log-warning{% elif 'INFO' in log %}log-info{% else %}log-debug{% endif %}">{{ log|e }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function refreshLogs() {
+            location.reload();
+        }
+
+        function clearLogs() {
+            document.getElementById('log-content').innerHTML = '<div class="log-line log-info">Logs cleared from display (refresh to reload)</div>';
+        }
+
+        // Auto-scroll to bottom
+        const logContent = document.getElementById('log-content');
+        logContent.scrollTop = logContent.scrollHeight;
+
+        // Auto-refresh every 10 seconds
+        setInterval(refreshLogs, 10000);
+    </script>
+</body>
+</html>
